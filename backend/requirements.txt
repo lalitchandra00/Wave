@@ -1,4 +1,6 @@
 langgraph
 langchain-core
 langchain-google-genai
-dotenv
+python-dotenv
+fastapi
+uvicorn
