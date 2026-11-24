@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 
 const prompts = [
   'Brainstorm a product name',
@@ -170,7 +170,7 @@ function WaveBackdrop() {
 
 function Header() {
   return (
-    <header className="border-b border-white/10 bg-[#030b1a]/70 backdrop-blur-xl">
+    <header className="shrink-0 border-b border-white/10 bg-[#030b1a]/70 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <div className="flex items-center gap-3">
           <WaveMark className="h-9 w-9 shrink-0" />
@@ -183,12 +183,9 @@ function Header() {
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          <span className="hidden items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-300 sm:inline-flex">
-            <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 shadow-[0_0_10px_rgba(103,232,249,0.9)]" />
-            Frontend preview
-          </span>
-          <span className="rounded-full border border-cyan-300/20 bg-cyan-400/10 px-3 py-1.5 text-xs font-medium text-cyan-200">
-            No backend
+          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-300/20 bg-emerald-400/10 px-3 py-1.5 text-xs font-medium text-emerald-200">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-300 shadow-[0_0_10px_rgba(110,231,183,0.9)]" />
+            Backend connected
           </span>
         </div>
       </div>
@@ -201,7 +198,7 @@ function StaticIconButton({ label, children }) {
     <button
       type="button"
       disabled
-      title={`${label} unavailable in preview`}
+      title={`${label} coming soon`}
       aria-label={label}
       className="rounded-xl border border-white/10 bg-white/[0.03] p-2 text-slate-400 transition disabled:cursor-not-allowed disabled:opacity-50"
     >
@@ -212,7 +209,7 @@ function StaticIconButton({ label, children }) {
 
 function ConversationHeader() {
   return (
-    <div className="flex items-center justify-between gap-4 border-b border-white/10 bg-white/[0.02] px-4 py-3 sm:px-6">
+    <div className="flex shrink-0 items-center justify-between gap-4 border-b border-white/10 bg-white/[0.02] px-4 py-3 sm:px-6">
       <div className="flex items-center gap-3">
         <div className="relative">
           <WaveMark className="h-9 w-9" />
@@ -308,35 +305,44 @@ function TypingIndicator() {
   )
 }
 
-function Conversation() {
+function Conversation({ messages, loading }) {
+  const scrollRef = useRef(null)
+
+  useEffect(() => {
+    if (messages.length === 0 && !loading) return
+    const container = scrollRef.current
+    if (!container) return
+    container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' })
+  }, [messages, loading])
+
   return (
     <div
-      className="wave-scroll flex-1 overflow-y-auto px-4 py-8 sm:px-8 sm:py-10"
+      ref={scrollRef}
+      className="wave-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-8 sm:px-8 sm:py-10"
       role="log"
-      aria-label="Conversation preview"
+      aria-label="Conversation"
     >
       <div className="mx-auto max-w-3xl space-y-10">
         <Hero />
         <div className="space-y-6">
           <DayDivider />
-          <AssistantMessage>
-            Hey — I’m Wave. Ask me anything, or start with a thought and we’ll follow it together.
-          </AssistantMessage>
-          <UserMessage>Help me turn a messy idea into a clear plan.</UserMessage>
-          <AssistantMessage>
-            Absolutely. Start with the outcome you want, then name the three biggest unknowns. I’ll help you
-            shape the rest into a path you can actually follow.
-          </AssistantMessage>
-          <TypingIndicator />
+          {messages.map((item, index) =>
+            item.role === 'user' ? (
+              <UserMessage key={index}>{item.text}</UserMessage>
+            ) : (
+              <AssistantMessage key={index}>{item.text}</AssistantMessage>
+            ),
+          )}
+          {loading && <TypingIndicator />}
         </div>
       </div>
     </div>
   )
 }
 
-function Composer() {
+function Composer({ message, setMessage, sendMessage, loading }) {
   return (
-    <div className="border-t border-white/10 bg-[#030b1a]/60 px-4 py-4 sm:px-6">
+    <div className="shrink-0 border-t border-white/10 bg-[#030b1a]/60 px-4 py-4 sm:px-6">
       <div className="mx-auto max-w-3xl">
         <div className="rounded-2xl border border-white/10 bg-[#061126]/90 p-2 shadow-[0_18px_50px_-30px_rgba(34,211,238,0.7)]">
           <div className="flex items-end gap-2 sm:gap-3">
@@ -344,7 +350,14 @@ function Composer() {
               <PlusIcon />
             </StaticIconButton>
             <textarea
-              readOnly
+              value={message}
+              onChange={(event) => setMessage(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.shiftKey) {
+                  event.preventDefault()
+                  sendMessage()
+                }
+              }}
               rows={1}
               aria-label="Message Wave"
               placeholder="Ask Wave anything..."
@@ -352,8 +365,8 @@ function Composer() {
             />
             <button
               type="button"
-              disabled
-              title="Send unavailable in preview"
+              onClick={sendMessage}
+              disabled={loading || !message.trim()}
               aria-label="Send message"
               className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-300 to-blue-500 text-[#041225] shadow-[0_0_28px_-8px_rgba(34,211,238,0.9)] transition disabled:cursor-not-allowed disabled:opacity-60"
             >
@@ -362,8 +375,8 @@ function Composer() {
           </div>
         </div>
         <div className="mt-2 flex items-center justify-between gap-4 px-1 text-[10px] text-slate-500">
-          <p>Static frontend preview — composer is not connected.</p>
-          <p className="hidden sm:block">Wave interface concept</p>
+          <p>{loading ? 'Wave is responding...' : 'Connected to Wave API'}</p>
+          <p className="hidden sm:block">Enter to send · Shift + Enter for a new line</p>
         </div>
       </div>
     </div>
@@ -371,16 +384,54 @@ function Composer() {
 }
 
 function App() {
+  const [message, setMessage] = useState('')
+  const [messages, setMessages] = useState([])
+  const [loading, setLoading] = useState(false)
+
+  async function sendMessage() {
+    const text = message.trim()
+    if (!text || loading) return
+
+    setMessages((current) => [...current, { role: 'user', text }])
+    setMessage('')
+    setLoading(true)
+
+    try {
+      const response = await fetch('http://127.0.0.1:8000/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text }),
+      })
+
+      if (!response.ok) throw new Error(`API error: ${response.status}`)
+
+      const data = await response.json()
+      setMessages((current) => [...current, { role: 'assistant', text: data.reply }])
+    } catch (error) {
+      setMessages((current) => [
+        ...current,
+        { role: 'assistant', text: `Unable to reach Wave: ${error.message}` },
+      ])
+    } finally {
+      setLoading(false)
+    }
+  }
+
   return (
-    <div className="relative min-h-dvh overflow-x-hidden bg-[#020817] font-sans text-slate-100 antialiased selection:bg-cyan-400/30 selection:text-white">
+    <div className="relative flex h-dvh flex-col overflow-hidden bg-[#020817] font-sans text-slate-100 antialiased selection:bg-cyan-400/30 selection:text-white">
       <WaveBackdrop />
-      <div className="relative z-10 flex min-h-dvh flex-col">
+      <div className="relative z-10 flex min-h-0 flex-1 flex-col">
         <Header />
-        <main className="flex min-h-[calc(100dvh-4rem)] flex-1 flex-col px-3 pb-4 pt-4 sm:px-6 sm:pb-6 sm:pt-6">
-          <section className="mx-auto flex w-full max-w-6xl flex-1 flex-col overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#050d1f]/70 shadow-[0_30px_120px_-40px_rgba(6,182,212,0.35)] backdrop-blur-2xl sm:rounded-[2rem]">
+        <main className="flex min-h-0 flex-1 flex-col px-3 pb-4 pt-4 sm:px-6 sm:pb-6 sm:pt-6">
+          <section className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#050d1f]/70 shadow-[0_30px_120px_-40px_rgba(6,182,212,0.35)] backdrop-blur-2xl sm:rounded-[2rem]">
             <ConversationHeader />
-            <Conversation />
-            <Composer />
+            <Conversation messages={messages} loading={loading} />
+            <Composer
+              message={message}
+              setMessage={setMessage}
+              sendMessage={sendMessage}
+              loading={loading}
+            />
           </section>
         </main>
       </div>
