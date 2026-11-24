@@ -1,292 +1,147 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
-const prompts = [
-  'Brainstorm a product name',
-  'Summarize a long article',
-  'Plan my week',
+const starterPrompts = [
+  { title: 'Brainstorm', text: 'Help me brainstorm fresh ideas', icon: '✦' },
+  { title: 'Summarize', text: 'Summarize a long piece of text', icon: '≋' },
+  { title: 'Plan', text: 'Create a practical plan for my week', icon: '◷' },
 ]
 
-function WaveMark({ className = 'h-9 w-9' }) {
-  const id = useId().replace(/:/g, '')
-  const gradientId = `wave-mark-gradient-${id}`
-  const glowId = `wave-mark-glow-${id}`
-
+function WaveLogo({ small = false }) {
   return (
-    <svg viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
-      <defs>
-        <linearGradient id={gradientId} x1="6" y1="12" x2="42" y2="36" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#67E8F9" />
-          <stop offset="0.5" stopColor="#22D3EE" />
-          <stop offset="1" stopColor="#6366F1" />
-        </linearGradient>
-        <filter id={glowId} x="0" y="0" width="48" height="48" filterUnits="userSpaceOnUse">
-          <feGaussianBlur stdDeviation="2.2" result="blur" />
-          <feMerge>
-            <feMergeNode in="blur" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
-      </defs>
-      <rect x="1" y="1" width="46" height="46" rx="14" fill="#06142C" stroke="rgba(103,232,249,0.28)" />
-      <path
-        d="M7 27c4.8-6.2 9.6-6.2 14.4 0s9.6 6.2 14.4 0 4.8-4.2 6.4-4.2"
-        stroke={`url(#${gradientId})`}
-        strokeWidth="3.2"
-        strokeLinecap="round"
-        filter={`url(#${glowId})`}
-      />
-      <path
-        d="M9 34c4.2-4.2 8.4-4.2 12.6 0s8.4 4.2 12.6 0"
-        stroke={`url(#${gradientId})`}
-        strokeWidth="2"
-        strokeLinecap="round"
-        opacity="0.45"
-      />
-    </svg>
-  )
-}
-
-function SearchIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4" aria-hidden="true">
-      <circle cx="11" cy="11" r="6.5" stroke="currentColor" strokeWidth="1.7" />
-      <path d="m16 16 4 4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-    </svg>
-  )
-}
-
-function MoreIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4" aria-hidden="true">
-      <circle cx="5" cy="12" r="1.6" />
-      <circle cx="12" cy="12" r="1.6" />
-      <circle cx="19" cy="12" r="1.6" />
-    </svg>
-  )
-}
-
-function PlusIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5" aria-hidden="true">
-      <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-    </svg>
-  )
-}
-
-function SendIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5" aria-hidden="true">
-      <path
-        d="M5 12h13m0 0-5.5-5.5M18 12l-5.5 5.5"
-        stroke="currentColor"
-        strokeWidth="1.9"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
-}
-
-function SparkIcon({ className = 'h-8 w-8' }) {
-  return (
-    <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
-      <path
-        d="M4 19c3.4-4.5 6.8-4.5 10.2 0s6.8 4.5 10.2 0"
-        stroke="currentColor"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-      <path
-        d="M7 24c2.8-3.1 5.6-3.1 8.4 0s5.6 3.1 8.4 0"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        opacity="0.55"
-      />
-      <path d="M16 3v8m-4-4h8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" opacity="0.8" />
-    </svg>
-  )
-}
-
-function WaveBackdrop() {
-  return (
-    <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_-5%,rgba(14,165,233,0.22),transparent_38%),radial-gradient(circle_at_85%_8%,rgba(99,102,241,0.18),transparent_34%),radial-gradient(circle_at_50%_110%,rgba(6,182,212,0.16),transparent_48%)]" />
-      <div className="glow-pulse absolute left-1/2 top-1/2 h-[38rem] w-[38rem] rounded-full bg-cyan-400/10 blur-[130px]" />
-      <div className="absolute inset-0 opacity-[0.07] [background-image:linear-gradient(rgba(255,255,255,0.12)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.12)_1px,transparent_1px)] [background-size:64px_64px] [mask-image:linear-gradient(to_bottom,black,transparent_78%)]" />
-
-      <svg
-        className="wave-line absolute -left-[10%] -top-28 h-[28rem] w-[120%] opacity-60"
-        viewBox="0 0 1440 420"
-        preserveAspectRatio="none"
-      >
-        <defs>
-          <linearGradient id="top-wave-gradient" x1="0" y1="0" x2="1440" y2="0" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#22D3EE" stopOpacity="0" />
-            <stop offset="0.5" stopColor="#22D3EE" stopOpacity="0.22" />
-            <stop offset="1" stopColor="#6366F1" stopOpacity="0" />
-          </linearGradient>
-        </defs>
+    <div
+      className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-[18px] bg-[#dff7f2] ${
+        small ? 'h-9 w-9' : 'h-11 w-11'
+      }`}
+      aria-hidden="true"
+    >
+      <svg viewBox="0 0 48 48" className="h-full w-full" fill="none">
+        <circle cx="24" cy="24" r="24" fill="#DFF7F2" />
         <path
-          d="M0 170C180 80 330 280 520 190S860 70 1040 175s270 75 400-20V0H0v170Z"
-          fill="url(#top-wave-gradient)"
+          d="M8 24C12.5 18.5 17 18.5 21.5 24C26 29.5 30.5 29.5 35 24C37.2 21.3 39.2 20.4 41 21"
+          stroke="#198A7A"
+          strokeWidth="3"
+          strokeLinecap="round"
         />
         <path
-          d="M0 205C190 120 340 305 540 220S870 105 1055 210s265 70 385-15"
-          fill="none"
-          stroke="#67E8F9"
-          strokeOpacity="0.16"
+          d="M11 31C15 27.5 18.5 27.5 22.5 31C26.5 34.5 30.5 34.5 34.5 31"
+          stroke="#65BDAF"
           strokeWidth="2"
-        />
-      </svg>
-
-      <svg
-        className="wave-line wave-line-slow absolute -bottom-52 left-[-5%] h-[32rem] w-[110%] opacity-80"
-        viewBox="0 0 1440 460"
-        preserveAspectRatio="none"
-      >
-        <defs>
-          <linearGradient id="bottom-wave-gradient" x1="0" y1="0" x2="1440" y2="0" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#6366F1" stopOpacity="0" />
-            <stop offset="0.45" stopColor="#0EA5E9" stopOpacity="0.2" />
-            <stop offset="1" stopColor="#22D3EE" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <path
-          d="M0 180C220 90 360 300 590 205s380-120 590 5 190 75 260 35v215H0V180Z"
-          fill="url(#bottom-wave-gradient)"
-        />
-        <path
-          d="M0 215C230 125 370 330 600 240s375-115 585 10 190 70 255 35"
-          fill="none"
-          stroke="#38BDF8"
-          strokeOpacity="0.14"
-          strokeWidth="2"
+          strokeLinecap="round"
         />
       </svg>
     </div>
   )
 }
 
-function Header() {
+function Icon({ name, className = 'h-5 w-5' }) {
+  const paths = {
+    plus: <path d="M12 5v14M5 12h14" />,
+    search: (
+      <>
+        <circle cx="11" cy="11" r="6.5" />
+        <path d="m16 16 4 4" />
+      </>
+    ),
+    edit: (
+      <>
+        <path d="M12 20h9" />
+        <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z" />
+      </>
+    ),
+    menu: (
+      <>
+        <circle cx="5" cy="12" r="1" fill="currentColor" stroke="none" />
+        <circle cx="12" cy="12" r="1" fill="currentColor" stroke="none" />
+        <circle cx="19" cy="12" r="1" fill="currentColor" stroke="none" />
+      </>
+    ),
+    send: <path d="M5 12h14m-5-5 5 5-5 5" />,
+  }
+
   return (
-    <header className="shrink-0 border-b border-white/10 bg-[#030b1a]/70 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-3">
-          <WaveMark className="h-9 w-9 shrink-0" />
-          <div>
-            <p className="text-sm font-semibold tracking-[0.28em] text-white">WAVE</p>
-            <p className="text-[9px] uppercase tracking-[0.3em] text-cyan-300/60 sm:text-[10px]">
-              Intelligent currents
-            </p>
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      {paths[name]}
+    </svg>
+  )
+}
+
+function Sidebar({ onNewChat, messages }) {
+  return (
+    <aside className="sidebar-surface hidden h-full w-[272px] shrink-0 flex-col border-r border-[#dde7e4] bg-[#f7faf9] md:flex">
+      <div className="flex h-[76px] items-center px-5">
+        <WaveLogo small />
+        <span className="ml-3 text-[17px] font-semibold tracking-[0.16em] text-[#17312c]">WAVE</span>
+      </div>
+
+      <div className="px-4">
+        <button
+          type="button"
+          onClick={onNewChat}
+          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#17312c] text-sm font-semibold text-white shadow-[0_8px_24px_-14px_rgba(23,49,44,0.8)] transition hover:bg-[#21453e]"
+        >
+          <Icon name="edit" className="h-4 w-4" />
+          New chat
+        </button>
+      </div>
+
+      <div className="mt-7 px-4">
+        <p className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#8a9b97]">
+          Today
+        </p>
+        {messages.length === 0 ? (
+          <div className="rounded-xl px-3 py-2.5 text-sm text-[#879792]">
+            No conversations yet
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="w-full truncate rounded-xl border border-[#e1ebe8] bg-white px-3 py-3 text-left text-sm text-[#38544e] shadow-sm"
+          >
+            {messages.find((item) => item.role === 'user')?.text || 'New conversation'}
+          </button>
+        )}
+      </div>
+
+      <div className="mt-auto border-t border-[#e3ebe8] p-4">
+        <div className="flex items-center gap-3 rounded-xl px-2 py-2">
+          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#dcece8] text-sm font-semibold text-[#31574f]">
+            U
+          </div>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium text-[#263d38]">Personal workspace</p>
+            <p className="text-xs text-[#91a09d]">Free plan</p>
           </div>
         </div>
-
-        <div className="flex items-center gap-2 sm:gap-3">
-          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-300/20 bg-emerald-400/10 px-3 py-1.5 text-xs font-medium text-emerald-200">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-300 shadow-[0_0_10px_rgba(110,231,183,0.9)]" />
-            Backend connected
-          </span>
-        </div>
       </div>
-    </header>
+    </aside>
   )
 }
 
-function StaticIconButton({ label, children }) {
-  return (
-    <button
-      type="button"
-      disabled
-      title={`${label} coming soon`}
-      aria-label={label}
-      className="rounded-xl border border-white/10 bg-white/[0.03] p-2 text-slate-400 transition disabled:cursor-not-allowed disabled:opacity-50"
-    >
-      {children}
-    </button>
-  )
-}
-
-function ConversationHeader() {
-  return (
-    <div className="flex shrink-0 items-center justify-between gap-4 border-b border-white/10 bg-white/[0.02] px-4 py-3 sm:px-6">
-      <div className="flex items-center gap-3">
-        <div className="relative">
-          <WaveMark className="h-9 w-9" />
-          <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#061024] bg-emerald-400" />
-        </div>
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-white">Wave Assistant</p>
-          <p className="truncate text-[11px] text-slate-400">Always ready to catch your next idea</p>
-        </div>
-      </div>
-      <div className="flex shrink-0 items-center gap-1.5">
-        <StaticIconButton label="Search conversation">
-          <SearchIcon />
-        </StaticIconButton>
-        <StaticIconButton label="More conversation options">
-          <MoreIcon />
-        </StaticIconButton>
-      </div>
-    </div>
-  )
-}
-
-function Hero() {
-  return (
-    <div className="pt-2 text-center sm:pt-8">
-      <div className="float-slow mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl border border-cyan-300/20 bg-gradient-to-br from-cyan-400/15 to-indigo-500/10 text-cyan-200 shadow-[0_0_60px_-20px_rgba(34,211,238,0.85)]">
-        <SparkIcon className="h-8 w-8" />
-      </div>
-      <p className="mb-3 text-[10px] uppercase tracking-[0.4em] text-cyan-300/70 sm:text-[11px]">
-        A new way to think aloud
-      </p>
-      <h1 className="bg-gradient-to-b from-white via-slate-100 to-cyan-200/70 bg-clip-text text-3xl font-semibold tracking-tight text-transparent sm:text-5xl">
-        Conversations, in motion.
-      </h1>
-      <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-slate-400 sm:text-base">
-        Wave is a calm space to shape ideas, explore questions, and follow your curiosity wherever it flows.
-      </p>
-      <div className="mt-7 flex flex-wrap justify-center gap-2">
-        {prompts.map((prompt) => (
-          <span
-            key={prompt}
-            className="rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-2 text-xs text-slate-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] sm:text-[13px]"
-          >
-            {prompt}
-          </span>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-function DayDivider() {
-  return (
-    <div className="flex items-center gap-4">
-      <div className="h-px flex-1 bg-gradient-to-r from-transparent via-white/10 to-white/10" />
-      <span className="text-[10px] uppercase tracking-[0.3em] text-slate-500">Today</span>
-      <div className="h-px flex-1 bg-gradient-to-l from-transparent via-white/10 to-white/10" />
-    </div>
-  )
-}
-
-function AssistantMessage({ children }) {
-  return (
-    <div className="flex items-start gap-3">
-      <WaveMark className="mt-0.5 h-8 w-8 shrink-0" />
-      <div className="max-w-[85%] rounded-2xl rounded-tl-sm border border-white/10 bg-white/[0.045] px-4 py-3 text-sm leading-6 text-slate-200 shadow-[0_12px_40px_-24px_rgba(0,0,0,0.9)] sm:max-w-[75%]">
-        {children}
-      </div>
-    </div>
-  )
-}
-
-function UserMessage({ children }) {
+function UserMessage({ text }) {
   return (
     <div className="flex justify-end">
-      <div className="max-w-[85%] rounded-2xl rounded-tr-sm border border-cyan-300/20 bg-gradient-to-br from-cyan-400/20 to-blue-500/15 px-4 py-3 text-sm leading-6 text-cyan-50 shadow-[0_16px_45px_-28px_rgba(34,211,238,0.8)] sm:max-w-[75%]">
-        {children}
+      <div className="max-w-[82%] rounded-[20px] rounded-br-md bg-[#dcefeb] px-4 py-3 text-[15px] leading-7 text-[#29443e] sm:max-w-[72%]">
+        {text}
+      </div>
+    </div>
+  )
+}
+
+function AssistantMessage({ text }) {
+  return (
+    <div className="flex items-start gap-3">
+      <WaveLogo small />
+      <div className="max-w-[82%] rounded-[20px] rounded-tl-md border border-[#e3ebe8] bg-white px-4 py-3 text-[15px] leading-7 text-[#405650] shadow-[0_8px_30px_-24px_rgba(35,73,65,0.25)] sm:max-w-[72%]">
+        {text}
       </div>
     </div>
   )
@@ -294,91 +149,174 @@ function UserMessage({ children }) {
 
 function TypingIndicator() {
   return (
-    <div className="flex items-start gap-3" aria-hidden="true">
-      <WaveMark className="mt-0.5 h-8 w-8 shrink-0" />
-      <div className="flex items-center gap-1.5 rounded-2xl rounded-tl-sm border border-white/10 bg-white/[0.035] px-4 py-3.5">
-        <span className="typing-dot h-1.5 w-1.5 rounded-full bg-cyan-200" />
-        <span className="typing-dot h-1.5 w-1.5 rounded-full bg-cyan-200" />
-        <span className="typing-dot h-1.5 w-1.5 rounded-full bg-cyan-200" />
+    <div className="flex items-start gap-3">
+      <WaveLogo small />
+      <div className="flex h-11 items-center gap-1.5 rounded-[20px] rounded-tl-md border border-[#e3ebe8] bg-white px-4">
+        {[0, 1, 2].map((dot) => (
+          <span key={dot} className="typing-dot h-1.5 w-1.5 rounded-full bg-[#65a99b]" />
+        ))}
       </div>
     </div>
   )
 }
 
-function Conversation({ messages, loading }) {
+function Conversation({ messages, loading, onPrompt }) {
   const scrollRef = useRef(null)
 
   useEffect(() => {
-    if (messages.length === 0 && !loading) return
-    const container = scrollRef.current
-    if (!container) return
-    container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' })
+    if (!scrollRef.current) return
+    scrollRef.current.scrollTo({
+      top: scrollRef.current.scrollHeight,
+      behavior: messages.length || loading ? 'smooth' : 'auto',
+    })
   }, [messages, loading])
 
   return (
     <div
       ref={scrollRef}
-      className="wave-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-8 sm:px-8 sm:py-10"
+      className="wave-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain"
       role="log"
       aria-label="Conversation"
     >
-      <div className="mx-auto max-w-3xl space-y-10">
-        <Hero />
-        <div className="space-y-6">
-          <DayDivider />
+      {messages.length === 0 ? (
+        <div className="mx-auto flex min-h-full max-w-[760px] flex-col items-center justify-center px-5 py-10 text-center">
+          <WaveLogo />
+          <p className="mt-5 text-xs font-semibold uppercase tracking-[0.24em] text-[#78a69c]">
+            Your thinking companion
+          </p>
+          <h1 className="mt-3 text-[34px] font-semibold leading-tight tracking-[-0.035em] text-[#1d3a34] sm:text-[44px]">
+            Where should we begin?
+          </h1>
+          <p className="mt-3 max-w-[520px] text-[15px] leading-7 text-[#7b918c]">
+            Ask a question, shape an idea, or simply start with what is on your mind.
+          </p>
+
+          <div className="mt-8 grid w-full gap-3 sm:grid-cols-3">
+            {starterPrompts.map((prompt) => (
+              <button
+                key={prompt.title}
+                type="button"
+                onClick={() => onPrompt(prompt.text)}
+                className="group rounded-2xl border border-[#dfe9e6] bg-white px-4 py-4 text-left shadow-[0_12px_35px_-30px_rgba(38,78,69,0.35)] transition hover:-translate-y-0.5 hover:border-[#bcd3cd] hover:shadow-[0_16px_38px_-26px_rgba(38,78,69,0.38)]"
+              >
+                <span className="mb-3 flex h-8 w-8 items-center justify-center rounded-lg bg-[#edf6f4] text-base text-[#4d9889]">
+                  {prompt.icon}
+                </span>
+                <span className="block text-sm font-semibold text-[#2d4943]">{prompt.title}</span>
+                <span className="mt-1 block text-xs leading-5 text-[#91a19d]">{prompt.text}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="mx-auto max-w-[760px] space-y-6 px-5 py-8 sm:px-7 sm:py-10">
           {messages.map((item, index) =>
             item.role === 'user' ? (
-              <UserMessage key={index}>{item.text}</UserMessage>
+              <UserMessage key={index} text={item.text} />
             ) : (
-              <AssistantMessage key={index}>{item.text}</AssistantMessage>
+              <AssistantMessage key={index} text={item.text} />
             ),
           )}
           {loading && <TypingIndicator />}
         </div>
-      </div>
+      )}
     </div>
   )
 }
 
 function Composer({ message, setMessage, sendMessage, loading }) {
   return (
-    <div className="shrink-0 border-t border-white/10 bg-[#030b1a]/60 px-4 py-4 sm:px-6">
-      <div className="mx-auto max-w-3xl">
-        <div className="rounded-2xl border border-white/10 bg-[#061126]/90 p-2 shadow-[0_18px_50px_-30px_rgba(34,211,238,0.7)]">
-          <div className="flex items-end gap-2 sm:gap-3">
-            <StaticIconButton label="Add attachment">
-              <PlusIcon />
-            </StaticIconButton>
-            <textarea
-              value={message}
-              onChange={(event) => setMessage(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' && !event.shiftKey) {
-                  event.preventDefault()
-                  sendMessage()
-                }
-              }}
-              rows={1}
-              aria-label="Message Wave"
-              placeholder="Ask Wave anything..."
-              className="max-h-32 min-h-[2.75rem] flex-1 resize-none bg-transparent px-1 py-3 text-sm leading-6 text-slate-100 outline-none placeholder:text-slate-500"
-            />
-            <button
-              type="button"
-              onClick={sendMessage}
-              disabled={loading || !message.trim()}
-              aria-label="Send message"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-300 to-blue-500 text-[#041225] shadow-[0_0_28px_-8px_rgba(34,211,238,0.9)] transition disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <SendIcon />
-            </button>
-          </div>
+    <div className="shrink-0 px-4 pb-5 pt-3 sm:px-7 sm:pb-6">
+      <div className="mx-auto max-w-[760px]">
+        <div className="flex items-end gap-2 rounded-[22px] border border-[#d9e5e2] bg-white p-2 shadow-[0_14px_44px_-26px_rgba(44,91,80,0.45)] focus-within:border-[#a9cbc3] focus-within:shadow-[0_14px_44px_-24px_rgba(44,91,80,0.38)]">
+          <button
+            type="button"
+            title="Attachments coming soon"
+            className="mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#91a29e] transition hover:bg-[#f1f6f4] hover:text-[#55736b]"
+            aria-label="Add attachment"
+          >
+            <Icon name="plus" className="h-5 w-5" />
+          </button>
+          <textarea
+            value={message}
+            onChange={(event) => setMessage(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault()
+                sendMessage()
+              }
+            }}
+            rows={1}
+            aria-label="Message Wave"
+            placeholder="Message Wave..."
+            className="max-h-32 min-h-[44px] flex-1 resize-none bg-transparent px-1 py-[11px] text-[15px] leading-6 text-[#29443e] outline-none placeholder:text-[#9aa9a5]"
+          />
+          <button
+            type="button"
+            onClick={sendMessage}
+            disabled={loading || !message.trim()}
+            aria-label="Send message"
+            className="mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#2d7567] text-white shadow-[0_8px_18px_-10px_rgba(45,117,103,0.8)] transition hover:bg-[#246557] disabled:cursor-not-allowed disabled:bg-[#d7e3df] disabled:text-[#96aaa5] disabled:shadow-none"
+          >
+            <Icon name="send" className="h-5 w-5" />
+          </button>
         </div>
-        <div className="mt-2 flex items-center justify-between gap-4 px-1 text-[10px] text-slate-500">
-          <p>{loading ? 'Wave is responding...' : 'Connected to Wave API'}</p>
-          <p className="hidden sm:block">Enter to send · Shift + Enter for a new line</p>
-        </div>
+        <p className="mt-2 text-center text-[11px] text-[#9aa9a5]">
+          Wave can make mistakes. Check important information.
+        </p>
       </div>
+    </div>
+  )
+}
+
+function TranslucentBackground() {
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      <div className="absolute left-[18%] top-[4%] h-52 w-52 rounded-full bg-[#aee2d7]/20 blur-[70px]" />
+      <div className="absolute bottom-[8%] right-[4%] h-72 w-72 rounded-full bg-[#dbe9bc]/25 blur-[90px]" />
+
+      <svg
+        viewBox="0 0 1600 900"
+        preserveAspectRatio="xMidYMid slice"
+        className="wave-art absolute inset-0 h-full w-full opacity-70"
+        fill="none"
+      >
+        <defs>
+          <linearGradient id="wave-a" x1="0" y1="200" x2="1600" y2="700" gradientUnits="userSpaceOnUse">
+            <stop stopColor="#87CDBF" stopOpacity="0.18" />
+            <stop offset="0.48" stopColor="#C9E8E1" stopOpacity="0.46" />
+            <stop offset="1" stopColor="#AFCBA2" stopOpacity="0.12" />
+          </linearGradient>
+          <linearGradient id="wave-b" x1="200" y1="0" x2="1400" y2="900" gradientUnits="userSpaceOnUse">
+            <stop stopColor="#EDF7F3" stopOpacity="0" />
+            <stop offset="0.5" stopColor="#72BCA9" stopOpacity="0.15" />
+            <stop offset="1" stopColor="#EDF7F3" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+
+        <path
+          d="M-120 650C170 470 390 780 680 600C980 410 1180 720 1720 430V930H-120V650Z"
+          fill="url(#wave-a)"
+        />
+        <path
+          d="M-80 700C210 520 430 820 730 635C1020 455 1240 740 1680 510"
+          stroke="#82BDB1"
+          strokeOpacity="0.18"
+          strokeWidth="2"
+        />
+        <path
+          d="M-50 410C240 260 430 520 720 360C1010 200 1220 430 1660 260"
+          stroke="url(#wave-b)"
+          strokeWidth="80"
+          strokeLinecap="round"
+        />
+        <path
+          d="M-100 475C200 320 420 590 730 420C1040 250 1240 500 1690 320"
+          stroke="#FFFFFF"
+          strokeOpacity="0.46"
+          strokeWidth="3"
+        />
+      </svg>
     </div>
   )
 }
@@ -388,8 +326,8 @@ function App() {
   const [messages, setMessages] = useState([])
   const [loading, setLoading] = useState(false)
 
-  async function sendMessage() {
-    const text = message.trim()
+  async function sendMessage(textValue) {
+    const text = (typeof textValue === 'string' ? textValue : message).trim()
     if (!text || loading) return
 
     setMessages((current) => [...current, { role: 'user', text }])
@@ -410,31 +348,69 @@ function App() {
     } catch (error) {
       setMessages((current) => [
         ...current,
-        { role: 'assistant', text: `Unable to reach Wave: ${error.message}` },
+        { role: 'assistant', text: `I couldn't connect to the server. ${error.message}` },
       ])
     } finally {
       setLoading(false)
     }
   }
 
+  function newChat() {
+    setMessages([])
+    setMessage('')
+  }
+
   return (
-    <div className="relative flex h-dvh flex-col overflow-hidden bg-[#020817] font-sans text-slate-100 antialiased selection:bg-cyan-400/30 selection:text-white">
-      <WaveBackdrop />
-      <div className="relative z-10 flex min-h-0 flex-1 flex-col">
-        <Header />
-        <main className="flex min-h-0 flex-1 flex-col px-3 pb-4 pt-4 sm:px-6 sm:pb-6 sm:pt-6">
-          <section className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#050d1f]/70 shadow-[0_30px_120px_-40px_rgba(6,182,212,0.35)] backdrop-blur-2xl sm:rounded-[2rem]">
-            <ConversationHeader />
-            <Conversation messages={messages} loading={loading} />
-            <Composer
-              message={message}
-              setMessage={setMessage}
-              sendMessage={sendMessage}
-              loading={loading}
-            />
-          </section>
-        </main>
+    <div className="app-surface relative flex h-dvh overflow-hidden bg-[#fbfdfc] font-sans text-[#29443e] antialiased">
+      <TranslucentBackground />
+      <div className="pointer-events-none absolute inset-0 opacity-70" aria-hidden="true">
+        <div className="absolute -left-24 top-[-180px] h-[380px] w-[380px] rounded-full bg-[#dff3ed]/60 blur-[100px]" />
+        <div className="absolute bottom-[-220px] right-[-120px] h-[420px] w-[420px] rounded-full bg-[#e8efe0]/70 blur-[110px]" />
       </div>
+
+      <Sidebar onNewChat={newChat} messages={messages} />
+
+      <main className="relative z-10 flex min-w-0 flex-1 flex-col">
+        <header className="flex h-[76px] shrink-0 items-center justify-between border-b border-[#e4ece9]/90 bg-[#fbfdfc]/85 px-4 backdrop-blur-xl sm:px-7">
+          <div className="flex items-center gap-3 md:hidden">
+            <WaveLogo small />
+            <span className="text-sm font-semibold tracking-[0.16em] text-[#17312c]">WAVE</span>
+          </div>
+          <div className="hidden md:block">
+            <p className="text-sm font-semibold text-[#2d4943]">Wave Assistant</p>
+            <p className="mt-0.5 text-xs text-[#91a19d]">Online</p>
+          </div>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              title="Search"
+              className="flex h-9 w-9 items-center justify-center rounded-xl text-[#7f9690] transition hover:bg-[#eef4f2] hover:text-[#46665e]"
+            >
+              <Icon name="search" className="h-[18px] w-[18px]" />
+            </button>
+            <button
+              type="button"
+              title="Menu"
+              className="flex h-9 w-9 items-center justify-center rounded-xl text-[#7f9690] transition hover:bg-[#eef4f2] hover:text-[#46665e]"
+            >
+              <Icon name="menu" className="h-[18px] w-[18px]" />
+            </button>
+          </div>
+        </header>
+
+        <Conversation
+          messages={messages}
+          loading={loading}
+          onPrompt={sendMessage}
+        />
+
+        <Composer
+          message={message}
+          setMessage={setMessage}
+          sendMessage={sendMessage}
+          loading={loading}
+        />
+      </main>
     </div>
   )
 }
