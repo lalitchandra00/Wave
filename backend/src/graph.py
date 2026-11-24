@@ -1,14 +1,17 @@
 from langgraph.graph import StateGraph, START, END
-from src.state import chat_state
+from src.state import ChatState
 from src.model import chat_model
 
-def chat_node(state: chat_state) -> chat_state:
+def chat_node(state: ChatState) -> ChatState:
     messages = state['messages']
-    response = chat_model.invoke(messages)
+    response = None
+
+    for chunk in chat_model.stream(messages):
+        response = chunk if response is None else response + chunk
 
     return {'messages': [response]}
 
-graph = StateGraph(chat_state)
+graph = StateGraph(ChatState)
 
 graph.add_node('chat_node', chat_node)
 

@@ -342,9 +342,25 @@ function App() {
       })
 
       if (!response.ok) throw new Error(`API error: ${response.status}`)
+      if (!response.body) throw new Error('Streaming is not supported')
 
-      const data = await response.json()
-      setMessages((current) => [...current, { role: 'assistant', text: data.reply }])
+      setMessages((current) => [...current, { role: 'assistant', text: '' }])
+
+      const reader = response.body.getReader()
+      const decoder = new TextDecoder()
+      let reply = ''
+
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+
+        reply += decoder.decode(value, { stream: true })
+        setMessages((current) => {
+          const updated = [...current]
+          updated[updated.length - 1] = { role: 'assistant', text: reply }
+          return updated
+        })
+      }
     } catch (error) {
       setMessages((current) => [
         ...current,
