@@ -1,36 +1,40 @@
-# Wave Backend
+# Wave Backend Guide
 
-The Wave backend is the server and AI processing layer for the Wave application.
-It exposes REST endpoints with FastAPI, generates responses with Google Gemini through LangChain and LangGraph, and stores conversation data in SQLite.
+Wave is a complete AI chat website. This guide is the main technical explanation of the project. It covers what the website does, how the backend is built, how the frontend connects to it, how data is saved, and how to run everything locally.
 
-## Main Features
+The frontend guide contains more interface detail. The root README gives a short non-technical overview.
 
-- Streamed AI responses in plain-text HTTP responses.
-- Thread IDs that organize multiple independent chats.
-- Persistent SQLite storage for threads, chats, and messages.
-- Shared conversation history across every chat in the same thread.
-- Automatic chat titles based on the first user message.
-- Chat loading and chat listing endpoints for the frontend sidebar.
-- Input validation and clear HTTP 400/404 errors.
-- CORS support for local Vite frontend origins.
-- Interactive API documentation through Swagger.
+## Key Features of the Website
 
-## Technology Stack
+- The user enters a thread ID before chatting.
+- One thread can contain many separate chats.
+- Chats are saved in SQLite and appear in the sidebar.
+- A chat title is created from the first user message.
+- All chats under the same thread share conversation context with the AI.
+- AI replies are streamed, so text appears while the answer is being generated.
+- A chat or an entire thread can be deleted safely.
+- The interface shows loading, typing, and error states.
 
-| Component | Technology |
-|---|---|
-| API framework | FastAPI |
-| HTTP server | Uvicorn |
-| Request validation | Pydantic |
-| AI framework | LangChain Core |
-| Gemini integration | LangChain Google Generative AI |
-| Agent workflow | LangGraph |
-| Environment variables | Python `dotenv` |
-| Database | SQLite |
+## How the Website Works, End to End
 
-SQLite is included with Python and does not require a separate package.
+```text
+User opens the website
+  -> Enters a thread ID
+  -> Frontend loads existing chats or creates the first chat
+  -> User types a message
+  -> Frontend sends thread ID, chat ID, and message to the backend
+  -> Backend saves the user message in SQLite
+  -> Backend loads all saved messages in that thread
+  -> LangGraph sends the history to Gemini
+  -> Gemini reply chunks stream back to the frontend
+  -> Frontend displays the chunks as they arrive
+  -> Backend saves the completed assistant reply
+  -> Sidebar refreshes with updated chat titles and order
+```
 
-## Backend Structure
+The important idea is that the browser only holds the current screen state. Long-term memory lives in the SQLite database on the backend.
+
+## Backend Files and What Each One Does
 
 ```text
 backend/
@@ -47,90 +51,85 @@ backend/
     └── state.py
 ```
 
-## File Responsibilities
-
 ### `main.py`
 
-Creates and configures the FastAPI application.
+This is the API entry point.
 
-It contains:
+It:
 
-- `FastAPI(title="Wave API")`.
-- CORS middleware for `http://localhost:5173` and `http://127.0.0.1:5173`.
-- Database initialization at application startup.
-- Pydantic request models.
-- REST endpoint functions.
-- Plain-text streaming responses.
+- Creates the FastAPI app.
+- Allows browser requests from the local Vite frontend.
+- Initializes the database when the app starts.
+- Defines request models with Pydantic.
+- Defines all REST endpoints.
+- Saves the user message before streaming.
+- Builds LangChain `HumanMessage` and `AIMessage` objects from saved history.
+- Streams the Gemini response as plain text.
+- Saves the assistant reply after the stream finishes.
 
 ### `src/db.py`
 
-Owns the SQLite database and all database operations.
+This file owns all SQLite work.
 
-The database file is resolved to:
+It:
+
+- Creates `threads`, `chats`, and `messages` tables if they do not exist.
+- Creates triggers that clean up child rows when a chat or thread is deleted.
+- Opens a fresh connection for each operation.
+- Creates chats and threads.
+- Lists chats for the sidebar.
+- Loads messages for one chat.
+- Loads messages across all chats in a thread.
+- Saves new messages.
+- Creates chat titles from the first user message.
+- Updates chat timestamps.
+- Deletes chats and threads with plain SQL `DELETE` queries.
+
+The database file is:
 
 ```text
 backend/chatbot.db
 ```
 
-The module:
-
-- Enables SQLite foreign keys.
-- Creates tables if they do not exist.
-- Opens a new SQLite connection for each operation.
-- Creates threads and chats.
-- Lists chats for a thread.
-- Loads messages for one chat.
-- Loads messages across all chats in one thread.
-- Deletes a chat and its messages with a single SQL `DELETE`.
-- Deletes a thread, its chats, and its messages with a single SQL `DELETE`.
-- Uses SQLite triggers to remove dependent rows automatically.
-- Updates chat timestamps.
-- Uses the first user message to create a chat title.
-- Truncates chat titles to 60 characters.
+It is ignored by Git so local conversations are not committed.
 
 ### `src/state.py`
 
-Defines the LangGraph chat state.
+Defines the LangGraph state.
 
-- `chat_state` is a `TypedDict`.
-- `messages` contains LangChain `BaseMessage` objects.
-- `add_messages` merges new messages into the conversation state.
+- `chat_state` holds a list of messages.
+- `add_messages` merges new messages into the state.
+- Messages are LangChain message objects, not plain strings.
 
 ### `src/model.py`
 
 Creates the Gemini chat model.
 
-Configuration:
-
-- Model: `gemini-3.5-flash-lite`
-- Temperature: `1.5`
-- API key: `GOOGLE_API_KEY`
-- Environment loading: `python-dotenv`
-
-The model supports streaming through `chat_model.stream(messages)`.
+- Loads `GOOGLE_API_KEY` from `backend/.env`.
+- Uses the model `gemini-3.5-flash-lite`.
+- Uses temperature `1.5`.
+- Supports streaming with `chat_model.stream(messages)`.
 
 ### `src/graph.py`
 
-Creates the LangGraph execution workflow.
-
-Workflow:
+Builds the LangGraph workflow.
 
 ```text
 START -> chat_node -> END
 ```
 
-The `chat_node` function:
+`chat_node`:
 
-- Reads the current message list from the state.
-- Streams Gemini response chunks.
+- Reads the message list from the state.
+- Streams chunks from Gemini.
 - Combines chunks into one AI response.
-- Returns the AI response through the `messages` state key.
+- Returns that response to the graph state.
 
-The graph is compiled into `workflow`, which is imported and used by `main.py`.
+The compiled object is named `workflow`, and `main.py` imports it.
 
 ### `requirements.txt`
 
-Contains the Python dependencies:
+Contains the Python packages:
 
 - `langgraph`
 - `langchain-core`
@@ -139,64 +138,117 @@ Contains the Python dependencies:
 - `fastapi`
 - `uvicorn`
 
+SQLite is included with Python, so it does not need a separate package.
+
 ### `.env`
 
-Contains the private Gemini credential:
+Stores the private Gemini key:
 
 ```dotenv
 GOOGLE_API_KEY=your_google_api_key
 ```
 
-Do not commit real API keys.
+Never commit this file with a real key.
 
-## SQLite Schema
+## Short Frontend Overview
+
+The frontend is a React interface built with Vite and Tailwind CSS.
+
+```text
+frontend/
+├── src/
+│   ├── App.jsx
+│   ├── index.css
+│   └── main.jsx
+├── index.html
+├── vite.config.js
+└── package.json
+```
+
+- `src/main.jsx` mounts the React app.
+- `src/App.jsx` contains the interface, state, API calls, streaming logic, and delete actions.
+- `src/index.css` adds Tailwind, the dark gold theme, scrollbar styles, and animations.
+- `index.html` provides the page title, favicon, metadata, and React root element.
+- `vite.config.js` enables React and Tailwind plugins.
+- `package.json` provides `dev`, `build`, and `preview` scripts.
+
+The frontend sends requests to the backend and displays the result. It does not write to SQLite directly. The frontend guide contains the full interface explanation.
+
+## How the Backend Provides the Website Features
+
+### Thread IDs
+
+The user enters a thread ID at the start. The backend uses that ID to group chats. If the thread does not exist yet, creating the first chat also creates the thread row.
+
+### Multiple Chats Under One Thread
+
+`POST /chats` always creates a new chat under the supplied thread. Old chats are not overwritten. They stay in the database and can be selected from the sidebar.
+
+### Saved History
+
+`POST /chat` saves the user message immediately, then loads all messages in the thread. This means the AI sees the full conversation history even when the user is replying inside a newer chat.
+
+### Streaming Replies
+
+The response from `POST /chat` is a `text/plain` stream. Each Gemini text chunk is sent to the browser as soon as it arrives. After the stream ends, the full reply is saved as one assistant message.
+
+### Chat Titles
+
+When the first user message is saved in a chat, `src/db.py` uses the first 60 characters as the chat title. The sidebar then shows a useful name instead of a generic label.
+
+### Safe Deletion
+
+SQLite foreign keys are enabled. Triggers remove dependent rows:
+
+- Deleting a chat removes its messages.
+- Deleting a thread removes its chats and their messages.
+
+The API endpoints return `{ "deleted": true }` on success and `404` if the target does not exist.
+
+## SQLite Tables
 
 ### `threads`
 
-| Column | Type | Description |
-|---|---|---|
-| `thread_id` | TEXT PRIMARY KEY | User-defined thread identifier |
-| `created_at` | TEXT | Thread creation timestamp |
+| Column | Purpose |
+|---|---|
+| `thread_id` | User-defined thread identifier, primary key |
+| `created_at` | Creation time |
 
 ### `chats`
 
-| Column | Type | Description |
-|---|---|---|
-| `chat_id` | INTEGER PRIMARY KEY | SQLite-generated chat identifier |
-| `thread_id` | TEXT | Associated thread |
-| `title` | TEXT | First-message title or `New chat` |
-| `created_at` | TEXT | Chat creation timestamp |
-| `updated_at` | TEXT | Last message timestamp |
+| Column | Purpose |
+|---|---|
+| `chat_id` | SQLite-generated chat identifier |
+| `thread_id` | Thread that owns the chat |
+| `title` | First-message title or `New chat` |
+| `created_at` | Creation time |
+| `updated_at` | Last message time |
 
 ### `messages`
 
-| Column | Type | Description |
-|---|---|---|
-| `id` | INTEGER PRIMARY KEY | SQLite-generated message identifier |
-| `chat_id` | INTEGER | Associated chat |
-| `role` | TEXT | `user` or `assistant` |
-| `content` | TEXT | Saved message text |
-| `created_at` | TEXT | Message creation timestamp |
+| Column | Purpose |
+|---|---|
+| `id` | SQLite-generated message identifier |
+| `chat_id` | Chat that owns the message |
+| `role` | `user` or `assistant` |
+| `content` | Message text |
+| `created_at` | Creation time |
 
-Messages are sorted by message ID.
+Messages are loaded in ascending `id` order, which preserves the order in which they were saved.
 
 ## API Endpoints
 
-### `GET /`
-
-Checks whether the API is running.
-
-Example response:
-
-```json
-{
-  "message": "API is running"
-}
-```
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/` | Health check |
+| `POST` | `/chats` | Create a chat under a thread |
+| `GET` | `/threads/{thread_id}/chats` | List chats in a thread |
+| `GET` | `/threads/{thread_id}/chats/{chat_id}/messages` | Load one chat's messages |
+| `DELETE` | `/threads/{thread_id}/chats/{chat_id}` | Delete one chat |
+| `DELETE` | `/threads/{thread_id}` | Delete a whole thread |
+| `POST` | `/chat` | Send a message and stream the reply |
 
 ### `POST /chats`
-
-Creates a chat under a thread.
 
 Request:
 
@@ -206,67 +258,9 @@ Request:
 }
 ```
 
-Behavior:
-
-- Trims the thread ID.
-- Returns 400 if the thread ID is empty.
-- Creates the thread if it does not exist.
-- Creates a chat with the title `New chat`.
-- Returns the new chat record.
-
-### `GET /threads/{thread_id}/chats`
-
-Lists every chat in a thread.
-
-Behavior:
-
-- Trims the thread ID.
-- Orders chats by `updated_at`, then `chat_id`.
-- Returns an empty array if the thread has no chats.
-
-Example response:
-
-```json
-[
-  {
-    "chat_id": 1,
-    "title": "Explain React hooks",
-    "created_at": "2026-11-28 12:00:00",
-    "updated_at": "2026-11-28 12:05:00"
-  }
-]
-```
-
-### `GET /threads/{thread_id}/chats/{chat_id}/messages`
-
-Loads the messages for one chat.
-
-Behavior:
-
-- Validates that the chat belongs to the supplied thread.
-- Returns 404 if the chat is missing or belongs to another thread.
-- Returns messages in ascending message-ID order.
-
-Example response:
-
-```json
-[
-  {
-    "role": "user",
-    "content": "Explain React hooks",
-    "created_at": "2026-11-28 12:00:00"
-  },
-  {
-    "role": "assistant",
-    "content": "React hooks are functions...",
-    "created_at": "2026-11-28 12:00:01"
-  }
-]
-```
+Returns the new chat record. The thread is created if needed.
 
 ### `POST /chat`
-
-Sends a message to Gemini and streams the response.
 
 Request:
 
@@ -280,71 +274,22 @@ Request:
 
 Behavior:
 
-- Trims the thread ID and message.
-- Returns 400 for an empty thread ID or message.
-- Returns 404 if the chat is missing or belongs to another thread.
-- Saves the user message before generating a reply.
-- Loads every saved message in the thread.
-- Converts database rows into LangChain `HumanMessage` and `AIMessage` objects.
-- Streams the Gemini reply as `text/plain`.
-- Saves the completed assistant reply after streaming finishes.
+- Returns `400` if the thread ID or message is empty.
+- Returns `404` if the chat is missing or belongs to another thread.
+- Saves the user message before generating.
+- Uses all messages in the thread as context.
+- Streams the assistant reply as plain text.
+- Saves the completed reply after streaming.
 
-### `DELETE /threads/{thread_id}/chats/{chat_id}`
+## Setup and Run
 
-Deletes one chat and all of its messages.
-
-Response:
-
-```json
-{ "deleted": true }
-```
-
-Behavior:
-
-- Returns 404 if the chat is missing or belongs to another thread.
-- The chat delete trigger removes all message rows for that chat.
-
-### `DELETE /threads/{thread_id}`
-
-Deletes a thread, all of its chats, and all of their messages.
-
-Response:
-
-```json
-{ "deleted": true }
-```
-
-Behavior:
-
-- Returns 404 if the thread does not exist.
-- The thread delete trigger removes dependent chats and messages.
-
-## Request and Streaming Flow
-
-```text
-Frontend
-  -> POST /chat
-  -> FastAPI validates thread, chat, and message
-  -> User message saved to SQLite
-  -> Shared thread history loaded from SQLite
-  -> History converted to LangChain messages
-  -> LangGraph workflow calls Gemini
-  -> Gemini chunks stream through StreamingResponse
-  -> Completed assistant reply saved to SQLite
-  -> Frontend appends chunks to the visible chat
-```
-
-## Setup
-
-### Prerequisites
+Prerequisites:
 
 - Python 3
 - A Google Gemini API key
-- Node.js only if the frontend is also being run
+- Node.js and npm if running the frontend
 
-### Create the Environment
-
-Open PowerShell in the project root:
+Backend setup:
 
 ```powershell
 cd backend
@@ -353,58 +298,39 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-### Configure the API Key
-
 Create `backend/.env`:
 
 ```dotenv
 GOOGLE_API_KEY=your_google_api_key
 ```
 
-Restart the backend after changing `.env`.
-
-### Start the Server
+Start the backend:
 
 ```powershell
 python -m uvicorn main:app --reload
 ```
 
-Keep this terminal running while the frontend is in use.
+Frontend setup, in a second terminal:
 
-## Local URLs
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Open:
+
+```text
+http://localhost:5173
+```
+
+Useful backend URLs:
 
 | Purpose | URL |
 |---|---|
 | API health | `http://127.0.0.1:8000` |
 | Swagger UI | `http://127.0.0.1:8000/docs` |
 | OpenAPI JSON | `http://127.0.0.1:8000/openapi.json` |
-| Chat endpoint | `http://127.0.0.1:8000/chat` |
-
-## Quick API Test
-
-Create a thread and chat:
-
-```powershell
-Invoke-RestMethod -Uri "http://127.0.0.1:8000/chats" `
-  -Method Post `
-  -ContentType "application/json" `
-  -Body '{"thread_id":"test-thread"}'
-```
-
-List chats:
-
-```powershell
-Invoke-RestMethod -Uri "http://127.0.0.1:8000/threads/test-thread/chats"
-```
-
-Send a chat message:
-
-```powershell
-Invoke-RestMethod -Uri "http://127.0.0.1:8000/chat" `
-  -Method Post `
-  -ContentType "application/json" `
-  -Body '{"thread_id":"test-thread","chat_id":1,"message":"Hello"}'
-```
 
 ## CORS
 
@@ -413,39 +339,21 @@ The backend allows browser requests from:
 - `http://localhost:5173`
 - `http://127.0.0.1:5173`
 
-All HTTP methods and headers are allowed for these origins.
+All methods and headers are allowed for those origins. This is for local development.
 
-## Persistence
+## Resetting Data
 
-The SQLite database is initialized automatically when `main.py` imports `init_db`.
+The database is created automatically on startup.
 
-To reset all conversation data, stop the backend and delete `backend/chatbot.db`.
+To reset all conversations:
 
-The database file will be recreated the next time the backend starts.
+1. Stop the backend.
+2. Delete `backend/chatbot.db`.
+3. Start the backend again.
 
-## Security Notes
+## Common Problems
 
-- Never commit `.env`.
-- Never place a real Gemini key in JavaScript or source code.
-- The current application has no authentication or authorization.
-- Anyone who can reach the API can use the thread and chat endpoints.
-- Deploy behind authentication and restrict CORS origins before exposing the service publicly.
-- Revoke and replace any API key that may have been exposed previously.
-
-## Current Limitations
-
-- Thread IDs are user-entered and have no account or authentication binding.
-- Threads and chats can be deleted, but they cannot be renamed.
-- SQLite is suitable for local or small deployments, not highly concurrent production use.
-- Gemini availability and API quota affect chat generation.
-- The chat endpoint returns plain text rather than server-sent events or WebSocket frames.
-- There is no request rate limiting.
-- There is no background retry or queue for Gemini failures.
-- Assistant replies are saved only after streaming completes; an interrupted stream may leave the user message saved without the assistant reply.
-
-## Troubleshooting
-
-### `ModuleNotFoundError`
+### Module not found
 
 Activate the virtual environment and install dependencies:
 
@@ -454,21 +362,37 @@ Activate the virtual environment and install dependencies:
 python -m pip install -r requirements.txt
 ```
 
-### `GOOGLE_API_KEY` Errors
+### Gemini key errors
 
-Verify that `backend/.env` exists and contains a valid key.
+Check that `backend/.env` exists, contains a valid key, and that the backend was restarted after editing it.
 
-Restart Uvicorn after editing `.env`.
+### CORS errors
 
-### CORS Errors
+Run the frontend through Vite on port `5173`, or add the frontend origin in `main.py`.
 
-Run the frontend through Vite on port `5173` or add the frontend origin to `main.py`.
+### Database errors
 
-### Database Errors
+Stop the backend and inspect or remove `backend/chatbot.db`. Removing it resets local data.
 
-Stop the server, inspect `backend/chatbot.db`, and restore or delete the file if a local reset is acceptable.
+## Current Limitations
+
+- There is no login or account system.
+- Thread IDs are user-entered and are not tied to a user account.
+- Threads and chats can be deleted but not renamed.
+- SQLite is intended for local or small-scale use.
+- Gemini availability and quota affect replies.
+- There is no rate limiting or retry queue.
+- An interrupted stream may leave the user message saved without an assistant reply.
+- The project is a learning-level implementation, not a production deployment setup.
+
+## Security Notes
+
+- Keep `GOOGLE_API_KEY` only in `backend/.env`.
+- Never place a real API key in frontend code or documentation.
+- Do not commit `.env` or `chatbot.db`.
+- Add authentication and restrict CORS before exposing the service publicly.
 
 ## Related Documentation
 
 - [Project overview](../README.md)
-- [Frontend README](../frontend/FRONTEND_README.md)
+- [Frontend guide](../frontend/FRONTEND_README.md)
