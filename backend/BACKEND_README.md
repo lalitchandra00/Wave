@@ -5,8 +5,10 @@ The Wave backend is a FastAPI service that sends chat messages to Google Gemini 
 ## Features
 
 - Responses are streamed to the frontend as plain text.
-- Human and AI messages are stored in the LangGraph chat state.
-- No persistent memory or checkpointer is enabled.
+- The user enters a thread ID before chatting.
+- Each thread can have multiple chats; old chats stay saved and appear in the sidebar.
+- All chats under the same thread share conversation history with the model.
+- Human and AI messages are stored in SQLite (`backend/chatbot.db`).
 
 ## Backend Structure
 
@@ -16,6 +18,7 @@ backend/
 ├── requirements.txt
 ├── .env
 └── src/
+    ├── db.py
     ├── graph.py
     ├── model.py
     └── state.py
@@ -26,8 +29,20 @@ backend/
 Creates the FastAPI application, enables frontend CORS, and provides the API routes.
 
 - `GET /`: returns a basic API health message.
-- `POST /chat`: receives `{ "message": "Hello" }`, sends it through LangGraph, and streams the response.
-- Uses `StreamingResponse` with `text/plain`.
+- `POST /chats`: receives `{ "thread_id": "abc" }` and creates a new chat under that thread.
+- `GET /threads/{thread_id}/chats`: lists saved chats for the sidebar.
+- `GET /threads/{thread_id}/chats/{chat_id}/messages`: loads saved messages for a chat.
+- `POST /chat`: receives `{ "thread_id": "abc", "chat_id": 1, "message": "Hello" }`, saves the user message, sends the full thread history through LangGraph, streams the response, and saves the assistant reply.
+
+### `src/db.py`
+
+Owns the SQLite database using Python's built-in `sqlite3` module.
+
+- Creates `threads`, `chats`, and `messages` tables on startup.
+- Opens a fresh connection for each operation.
+- Stores every user and assistant message with its chat ID and timestamp.
+- Loads messages across all chats in a thread so the model sees shared history.
+- Uses the first user message as the chat title shown in the sidebar.
 
 ### `src/state.py`
 
@@ -55,7 +70,7 @@ Builds and compiles the LangGraph workflow.
 
 ### `requirements.txt`
 
-Lists backend dependencies: LangGraph, LangChain, Gemini integration, environment loading, FastAPI, and Uvicorn.
+Lists backend dependencies: LangGraph, LangChain, Gemini integration, environment loading, FastAPI, and Uvicorn. SQLite is included in the Python standard library.
 
 ### `.env`
 

@@ -111,6 +111,21 @@ def list_messages(thread_id, chat_id):
     return [dict(row) for row in rows]
 
 
+def list_thread_messages(thread_id):
+    with closing(get_connection()) as connection:
+        rows = connection.execute(
+            """
+            SELECT m.role, m.content, m.created_at
+            FROM messages m
+            JOIN chats c ON c.chat_id = m.chat_id
+            WHERE c.thread_id = ?
+            ORDER BY m.id ASC
+            """,
+            (thread_id,),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
 def add_message(chat_id, role, content):
     with closing(get_connection()) as connection:
         with connection:

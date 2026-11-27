@@ -4,7 +4,15 @@ from langchain_core.messages import AIMessage, HumanMessage
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 
-from src.db import add_message, create_chat, get_chat, init_db, list_chats, list_messages
+from src.db import (
+    add_message,
+    create_chat,
+    get_chat,
+    init_db,
+    list_chats,
+    list_messages,
+    list_thread_messages,
+)
 from src.graph import workflow
 
 init_db()
@@ -69,7 +77,7 @@ def chat(request: ChatRequest):
     add_message(request.chat_id, "user", text)
     history = [
         (HumanMessage if item["role"] == "user" else AIMessage)(content=item["content"])
-        for item in list_messages(thread_id, request.chat_id)
+        for item in list_thread_messages(thread_id)
     ]
 
     def generate():

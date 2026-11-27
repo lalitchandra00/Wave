@@ -6,6 +6,14 @@ const starterPrompts = [
   { title: 'Plan', text: 'Create a practical plan for my week', icon: '◷' },
 ]
 
+const API_BASE = 'http://127.0.0.1:8000'
+
+async function apiRequest(path, options) {
+  const response = await fetch(`${API_BASE}${path}`, options)
+  if (!response.ok) throw new Error(`API error: ${response.status}`)
+  return response.json()
+}
+
 function WaveLogo({ small = false }) {
   return (
     <div
@@ -74,7 +82,54 @@ function Icon({ name, className = 'h-5 w-5' }) {
   )
 }
 
-function Sidebar({ onNewChat, messages }) {
+function ThreadSetup({ threadInput, setThreadInput, onSubmit, loading, error }) {
+  return (
+    <div className="app-surface relative flex h-dvh items-center justify-center overflow-hidden bg-[#fbfdfc] px-5 font-sans text-[#29443e] antialiased">
+      <TranslucentBackground />
+      <form
+        onSubmit={onSubmit}
+        className="relative z-10 w-full max-w-[420px] rounded-[28px] border border-[#dfe9e6] bg-white/95 p-8 shadow-[0_30px_80px_-50px_rgba(23,49,44,0.6)] backdrop-blur"
+      >
+        <div className="flex justify-center">
+          <WaveLogo />
+        </div>
+        <h1 className="mt-6 text-center text-[28px] font-semibold tracking-[-0.03em] text-[#1d3a34]">
+          Choose your thread ID
+        </h1>
+        <p className="mt-2 text-center text-sm leading-6 text-[#7b918c]">
+          All chats under this ID will be saved and shown in the sidebar.
+        </p>
+
+        <label
+          htmlFor="thread-id"
+          className="mt-7 block text-xs font-semibold uppercase tracking-[0.16em] text-[#78a69c]"
+        >
+          Thread ID
+        </label>
+        <input
+          id="thread-id"
+          value={threadInput}
+          onChange={(event) => setThreadInput(event.target.value)}
+          placeholder="e.g. learning-1"
+          autoComplete="off"
+          autoFocus
+          className="mt-2 h-12 w-full rounded-xl border border-[#d9e5e2] bg-[#fbfdfc] px-4 text-[15px] text-[#29443e] outline-none transition placeholder:text-[#9aa9a5] focus:border-[#a9cbc3]"
+        />
+        {error && <p className="mt-3 text-sm text-[#b4483d]">{error}</p>}
+
+        <button
+          type="submit"
+          disabled={loading || !threadInput.trim()}
+          className="mt-5 h-12 w-full rounded-xl bg-[#17312c] text-sm font-semibold text-white transition hover:bg-[#21453e] disabled:cursor-not-allowed disabled:bg-[#c9d7d3]"
+        >
+          {loading ? 'Opening...' : 'Start chatting'}
+        </button>
+      </form>
+    </div>
+  )
+}
+
+function Sidebar({ onNewChat, chats, activeChatId, onSelectChat, threadId, loading }) {
   return (
     <aside className="sidebar-surface hidden h-full w-[272px] shrink-0 flex-col border-r border-[#dde7e4] bg-[#f7faf9] md:flex">
       <div className="flex h-[76px] items-center px-5">
@@ -86,7 +141,8 @@ function Sidebar({ onNewChat, messages }) {
         <button
           type="button"
           onClick={onNewChat}
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#17312c] text-sm font-semibold text-white shadow-[0_8px_24px_-14px_rgba(23,49,44,0.8)] transition hover:bg-[#21453e]"
+          disabled={loading}
+          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#17312c] text-sm font-semibold text-white shadow-[0_8px_24px_-14px_rgba(23,49,44,0.8)] transition hover:bg-[#21453e] disabled:cursor-not-allowed disabled:bg-[#c9d7d3]"
         >
           <Icon name="edit" className="h-4 w-4" />
           New chat
@@ -94,20 +150,36 @@ function Sidebar({ onNewChat, messages }) {
       </div>
 
       <div className="mt-7 px-4">
-        <p className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#8a9b97]">
-          Today
-        </p>
-        {messages.length === 0 ? (
-          <div className="rounded-xl px-3 py-2.5 text-sm text-[#879792]">
-            No conversations yet
-          </div>
-        ) : (
-          <button
-            type="button"
-            className="w-full truncate rounded-xl border border-[#e1ebe8] bg-white px-3 py-3 text-left text-sm text-[#38544e] shadow-sm"
+        <div className="mb-2 flex items-center justify-between gap-2 px-2">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#8a9b97]">
+            Chats
+          </p>
+          <span
+            className="max-w-[120px] truncate text-[11px] text-[#8a9b97]"
+            title={threadId}
           >
-            {messages.find((item) => item.role === 'user')?.text || 'New conversation'}
-          </button>
+            {threadId}
+          </span>
+        </div>
+        {chats.length === 0 ? (
+          <div className="rounded-xl px-3 py-2.5 text-sm text-[#879792]">No chats yet</div>
+        ) : (
+          <div className="space-y-1">
+            {chats.map((chat) => (
+              <button
+                key={chat.chat_id}
+                type="button"
+                onClick={() => onSelectChat(chat.chat_id)}
+                className={`w-full truncate rounded-xl px-3 py-3 text-left text-sm transition ${
+                  chat.chat_id === activeChatId
+                    ? 'border border-[#bcd3cd] bg-[#eef7f4] text-[#1d5146]'
+                    : 'border border-transparent text-[#38544e] hover:border-[#e1ebe8] hover:bg-white'
+                }`}
+              >
+                {chat.title || 'New chat'}
+              </button>
+            ))}
+          </div>
         )}
       </div>
 
@@ -322,23 +394,98 @@ function TranslucentBackground() {
 }
 
 function App() {
+  const [threadId, setThreadId] = useState('')
+  const [threadInput, setThreadInput] = useState('')
+  const [chats, setChats] = useState([])
+  const [activeChatId, setActiveChatId] = useState(null)
   const [message, setMessage] = useState('')
   const [messages, setMessages] = useState([])
   const [loading, setLoading] = useState(false)
+  const [starting, setStarting] = useState(false)
+  const [startError, setStartError] = useState('')
+
+  async function loadChats(id) {
+    const data = await apiRequest(`/threads/${encodeURIComponent(id)}/chats`)
+    setChats(data)
+    return data
+  }
+
+  async function openChat(id, chatId) {
+    setLoading(true)
+    try {
+      const data = await apiRequest(
+        `/threads/${encodeURIComponent(id)}/chats/${chatId}/messages`,
+      )
+      setActiveChatId(chatId)
+      setMessages(data.map((item) => ({ role: item.role, text: item.content })))
+      setMessage('')
+    } catch (error) {
+      setMessages([{ role: 'assistant', text: `I couldn't load that chat. ${error.message}` }])
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function startChat(event) {
+    event.preventDefault()
+    const id = threadInput.trim()
+    if (!id || starting) return
+
+    setStarting(true)
+    setStartError('')
+    try {
+      const existing = await loadChats(id)
+      let chatId = existing[0]?.chat_id
+
+      if (!chatId) {
+        const created = await apiRequest('/chats', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ thread_id: id }),
+        })
+        chatId = created.chat_id
+        await loadChats(id)
+      }
+
+      setThreadId(id)
+      await openChat(id, chatId)
+    } catch (error) {
+      setStartError(`I couldn't start the chat. ${error.message}`)
+    } finally {
+      setStarting(false)
+    }
+  }
+
+  async function newChat() {
+    if (!threadId || loading) return
+    try {
+      const created = await apiRequest('/chats', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ thread_id: threadId }),
+      })
+      await loadChats(threadId)
+      setActiveChatId(created.chat_id)
+      setMessages([])
+      setMessage('')
+    } catch (error) {
+      setMessages([{ role: 'assistant', text: `I couldn't start a new chat. ${error.message}` }])
+    }
+  }
 
   async function sendMessage(textValue) {
     const text = (typeof textValue === 'string' ? textValue : message).trim()
-    if (!text || loading) return
+    if (!text || loading || !threadId || !activeChatId) return
 
     setMessages((current) => [...current, { role: 'user', text }])
     setMessage('')
     setLoading(true)
 
     try {
-      const response = await fetch('http://127.0.0.1:8000/chat', {
+      const response = await fetch(`${API_BASE}/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text }),
+        body: JSON.stringify({ thread_id: threadId, chat_id: activeChatId, message: text }),
       })
 
       if (!response.ok) throw new Error(`API error: ${response.status}`)
@@ -361,6 +508,8 @@ function App() {
           return updated
         })
       }
+
+      await loadChats(threadId)
     } catch (error) {
       setMessages((current) => [
         ...current,
@@ -371,9 +520,16 @@ function App() {
     }
   }
 
-  function newChat() {
-    setMessages([])
-    setMessage('')
+  if (!threadId) {
+    return (
+      <ThreadSetup
+        threadInput={threadInput}
+        setThreadInput={setThreadInput}
+        onSubmit={startChat}
+        loading={starting}
+        error={startError}
+      />
+    )
   }
 
   return (
@@ -384,7 +540,16 @@ function App() {
         <div className="absolute bottom-[-220px] right-[-120px] h-[420px] w-[420px] rounded-full bg-[#e8efe0]/70 blur-[110px]" />
       </div>
 
-      <Sidebar onNewChat={newChat} messages={messages} />
+      <Sidebar
+        onNewChat={newChat}
+        chats={chats}
+        activeChatId={activeChatId}
+        onSelectChat={(chatId) => {
+          if (!loading) openChat(threadId, chatId)
+        }}
+        threadId={threadId}
+        loading={loading}
+      />
 
       <main className="relative z-10 flex min-w-0 flex-1 flex-col">
         <header className="flex h-[76px] shrink-0 items-center justify-between border-b border-[#e4ece9]/90 bg-[#fbfdfc]/85 px-4 backdrop-blur-xl sm:px-7">
@@ -394,7 +559,7 @@ function App() {
           </div>
           <div className="hidden md:block">
             <p className="text-sm font-semibold text-[#2d4943]">Wave Assistant</p>
-            <p className="mt-0.5 text-xs text-[#91a19d]">Online</p>
+            <p className="mt-0.5 text-xs text-[#91a19d]">Thread: {threadId}</p>
           </div>
           <div className="flex items-center gap-1">
             <button
