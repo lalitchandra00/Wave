@@ -7,6 +7,8 @@ from fastapi.responses import StreamingResponse
 from src.db import (
     add_message,
     create_chat,
+    delete_chat,
+    delete_thread,
     get_chat,
     init_db,
     list_chats,
@@ -61,6 +63,20 @@ def get_messages(thread_id: str, chat_id: int):
     if get_chat(thread_id, chat_id) is None:
         raise HTTPException(status_code=404, detail="Chat not found")
     return list_messages(thread_id, chat_id)
+
+
+@app.delete("/threads/{thread_id}/chats/{chat_id}")
+def remove_chat(thread_id: str, chat_id: int):
+    if not delete_chat(thread_id.strip(), chat_id):
+        raise HTTPException(status_code=404, detail="Chat not found")
+    return {"deleted": True}
+
+
+@app.delete("/threads/{thread_id}")
+def remove_thread(thread_id: str):
+    if not delete_thread(thread_id.strip()):
+        raise HTTPException(status_code=404, detail="Thread not found")
+    return {"deleted": True}
 
 
 @app.post("/chat")

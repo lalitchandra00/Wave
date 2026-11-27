@@ -45,6 +45,26 @@ def init_db():
                 )
                 """
             )
+            connection.execute(
+                """
+                CREATE TRIGGER IF NOT EXISTS clean_messages_on_chat_delete
+                AFTER DELETE ON chats
+                BEGIN
+                    DELETE FROM messages WHERE chat_id = OLD.chat_id;
+                END
+                """
+            )
+            connection.execute(
+                """
+                CREATE TRIGGER IF NOT EXISTS clean_children_on_thread_delete
+                AFTER DELETE ON threads
+                BEGIN
+                    DELETE FROM messages
+                    WHERE chat_id IN (SELECT chat_id FROM chats WHERE thread_id = OLD.thread_id);
+                    DELETE FROM chats WHERE thread_id = OLD.thread_id;
+                END
+                """
+            )
 
 
 def create_chat(thread_id):
@@ -124,6 +144,26 @@ def list_thread_messages(thread_id):
             (thread_id,),
         ).fetchall()
     return [dict(row) for row in rows]
+
+
+def delete_chat(thread_id, chat_id):
+    with closing(get_connection()) as connection:
+        with connection:
+            cursor = connection.execute(
+                "DELETE FROM chats WHERE chat_id = ? AND thread_id = ?",
+                (chat_id, thread_id),
+            )
+    return cursor.rowcount > 0
+
+
+def delete_thread(thread_id):
+    with closing(get_connection()) as connection:
+        with connection:
+            cursor = connection.execute(
+                "DELETE FROM threads WHERE thread_id = ?",
+                (thread_id,),
+            )
+    return cursor.rowcount > 0
 
 
 def add_message(chat_id, role, content):

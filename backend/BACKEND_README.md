@@ -81,6 +81,9 @@ The module:
 - Lists chats for a thread.
 - Loads messages for one chat.
 - Loads messages across all chats in one thread.
+- Deletes a chat and its messages with a single SQL `DELETE`.
+- Deletes a thread, its chats, and its messages with a single SQL `DELETE`.
+- Uses SQLite triggers to remove dependent rows automatically.
 - Updates chat timestamps.
 - Uses the first user message to create a chat title.
 - Truncates chat titles to 60 characters.
@@ -286,6 +289,36 @@ Behavior:
 - Streams the Gemini reply as `text/plain`.
 - Saves the completed assistant reply after streaming finishes.
 
+### `DELETE /threads/{thread_id}/chats/{chat_id}`
+
+Deletes one chat and all of its messages.
+
+Response:
+
+```json
+{ "deleted": true }
+```
+
+Behavior:
+
+- Returns 404 if the chat is missing or belongs to another thread.
+- The chat delete trigger removes all message rows for that chat.
+
+### `DELETE /threads/{thread_id}`
+
+Deletes a thread, all of its chats, and all of their messages.
+
+Response:
+
+```json
+{ "deleted": true }
+```
+
+Behavior:
+
+- Returns 404 if the thread does not exist.
+- The thread delete trigger removes dependent chats and messages.
+
 ## Request and Streaming Flow
 
 ```text
@@ -402,7 +435,7 @@ The database file will be recreated the next time the backend starts.
 ## Current Limitations
 
 - Thread IDs are user-entered and have no account or authentication binding.
-- There is no endpoint to delete or rename a thread or chat.
+- Threads and chats can be deleted, but they cannot be renamed.
 - SQLite is suitable for local or small deployments, not highly concurrent production use.
 - Gemini availability and API quota affect chat generation.
 - The chat endpoint returns plain text rather than server-sent events or WebSocket frames.
