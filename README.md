@@ -1,119 +1,76 @@
 # Wave
 
-Wave is a full-stack AI chat application built with a React frontend and a FastAPI/LangGraph backend.
+Wave is a full-stack AI chat application with a React frontend and a FastAPI, LangChain, LangGraph, and SQLite backend.
 
-The application provides a calm, responsive chat interface and sends each user message to Google Gemini for a streamed AI response.
+## Main Features
 
-## Completed Features
+- Gemini-powered streaming chat responses.
+- User-defined thread IDs that group related chats.
+- Multiple saved chats under each thread.
+- Persistent SQLite storage for threads, chats, and messages.
+- Shared conversation history across chats in the same thread.
+- Sidebar chat selection and first-message chat titles.
+- Responsive React interface with starter prompts and typing indicators.
 
-### Application
+## Project Structure
 
-- Creates a complete React and FastAPI AI chat application.
-- Separates the frontend and backend into dedicated `frontend` and `backend` folders.
-- Runs the React interface on Vite at `http://localhost:5173`.
-- Runs the FastAPI API on Uvicorn at `http://127.0.0.1:8000`.
-- Connects the frontend to the backend through a browser HTTP request.
-- Supports streaming responses so Gemini text appears progressively in the chat.
+```text
+Wave/
+├── frontend/         # React and Vite user interface
+├── backend/          # FastAPI, Gemini, LangGraph, and SQLite API
+└── README.md         # Project overview
+```
 
-### Frontend Interface
+## Documentation
 
-- Builds the application with React 19 and JSX.
-- Uses Vite 7 as the development server and production build tool.
-- Uses Tailwind CSS 4 for utility-based styling.
-- Uses custom CSS for the page background, scrollbars, wave animation, typing animation, and reduced-motion support.
-- Creates a custom Wave logo from inline SVG.
-- Displays a desktop sidebar with a brand area, new-chat action, conversation title, and workspace details.
-- Hides the desktop sidebar at mobile widths and shows the Wave brand in the mobile header.
-- Displays a desktop header titled `Wave Assistant` with an online status.
-- Provides search and menu icon buttons in the header.
-- Provides an empty-state welcome screen with the heading `Where should we begin?`.
-- Provides three starter prompts: Brainstorm, Summarize, and Plan.
-- Allows users to start a chat by clicking a starter prompt.
-- Provides a multiline message composer.
-- Sends a message when Enter is pressed.
-- Adds Shift+Enter support for inserting a new line.
-- Disables sending while the backend request is loading.
-- Disables sending when the message contains only whitespace.
-- Displays user messages in mint-colored bubbles aligned to the right.
-- Displays assistant messages in white bubbles with the Wave logo.
-- Displays an animated typing indicator while waiting for the backend stream.
-- Automatically scrolls the conversation to the newest message.
-- Adds a status note below the composer: `Wave can make mistakes. Check important information.`
-- Shows a connection error inside the chat when the backend cannot be reached.
-- Adds translucent gradients and animated SVG wave artwork to the main background.
-- Adds responsive spacing and layouts for mobile and desktop screens.
-- Uses accessible labels for the sidebar actions, header icons, composer, and conversation log.
-- Uses semantic React components for the sidebar, logo, messages, composer, and conversation.
-- Stores the active chat only in React state for the current browser session.
-- Clears the active chat with the New chat action.
+- [Frontend README](frontend/FRONTEND_README.md)
+- [Backend README](backend/BACKEND_README.md)
 
-### Frontend Chat Behavior
+## Technology
 
-- Stores chat items as `{ role, text }` objects in React state.
-- Adds each submitted text immediately to the conversation as a user message.
-- Clears the composer after submission.
-- Sends `POST` requests to `http://127.0.0.1:8000/chat`.
-- Sends the message body as JSON:
+| Layer | Technology |
+|---|---|
+| Frontend | React 19, Vite 7, Tailwind CSS 4 |
+| Backend | Python, FastAPI, Uvicorn, Pydantic |
+| AI | LangChain, LangGraph, Google Gemini |
+| Storage | SQLite |
 
-  ```json
-  {
-    "message": "Hello"
-  }
-  ```
+## Run Locally
 
-- Reads the response using `ReadableStream` and `TextDecoder`.
-- Appends decoded text chunks to the latest assistant message as they arrive.
-- Stops loading after the stream finishes.
-- Converts backend and network failures into visible assistant messages.
+Start the backend first:
 
-### Backend API
+```powershell
+cd backend
+.venv\Scripts\Activate.ps1
+python -m uvicorn main:app --reload
+```
 
-- Implements a FastAPI application named `Wave API`.
-- Creates a root health route at `GET /`.
-- Returns `{"message": "API is running"}` from the root route.
-- Creates a chat route at `POST /chat`.
-- Validates chat requests with a Pydantic `ChatRequest` model.
-- Requires a JSON `message` string in chat requests.
-- Streams generated text with FastAPI `StreamingResponse`.
-- Uses `text/plain` as the chat response media type.
-- Enables CORS for the Vite development origin `http://localhost:5173`.
-- Uses wildcard CORS methods and headers.
-- Exposes interactive API documentation through `/docs`.
+Start the frontend in a second terminal:
 
-### Gemini Integration
+```powershell
+cd frontend
+npm install
+npm run dev
+```
 
-- Loads environment variables with `python-dotenv`.
-- Reads the Gemini credential from `GOOGLE_API_KEY`.
-- Creates a LangChain `ChatGoogleGenerativeAI` model.
-- Configures the model name as `gemini-3.5-flash-lite`.
-- Configures a model temperature of `1.5`.
-- Streams Gemini output instead of waiting for one complete response.
+Open `http://localhost:5173`.
 
-### LangGraph Workflow
+For complete setup, environment, API, database, and troubleshooting details, use the component READMEs linked above.
 
-- Defines the chat state as a typed dictionary.
-- Stores chat messages as LangChain `BaseMessage` values.
-- Uses LangGraph's `add_messages` reducer to merge message updates.
-- Creates a LangGraph `StateGraph` for the chat workflow.
-- Adds a `chat_node` to the graph.
-- Starts every workflow execution from the `START` node.
-- Sends state from `START` to `chat_node`.
-- Sends state from `chat_node` to `END`.
-- Compiles the graph into the `workflow` object used by the API.
-- Converts each frontend message into a LangChain `HumanMessage`.
-- Streams graph output using `stream_mode="messages"`.
-- Reads text from each streamed message chunk.
-- Combines streamed Gemini chunks into one AI message inside the graph.
-- Returns the AI message in the graph's `messages` state.
+## Local URLs
 
-### Backend State and Persistence Configuration
+| Purpose | URL |
+|---|---|
+| Web interface | `http://localhost:5173` |
+| API root | `http://127.0.0.1:8000` |
+| Swagger documentation | `http://127.0.0.1:8000/docs` |
+| Chat endpoint | `http://127.0.0.1:8000/chat` |
 
-- Creates a SQLite checkpointer setup with `sqlite3` and `SqliteSaver`.
-- Opens a SQLite connection at `chatbot.db`.
-- Keeps the SQLite connection usable across asynchronous threads with `check_same_thread=False`.
-- Creates a `SqliteSaver` instance for checkpoint support.
+## Security
 
-> Current runtime note: the compiled workflow in `backend/src/graph.py` is not passed a checkpointer, so chat history is not currently persisted between API calls or server restarts.
+Keep `GOOGLE_API_KEY` inside `backend/.env` and never commit a real API key.
+
+If an API key was previously exposed in source, configuration, or documentation, revoke it and create a replacement key.
 
 ## Project Structure
 
