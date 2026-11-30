@@ -2,6 +2,11 @@
 
 Wave is a simple AI chat website built for learning and everyday exploration. It gives you a calm place to ask questions, shape ideas, and keep your conversations organized.
 
+## Documentation
+
+- [Backend README](backend/BACKEND_README.md) — how the server, AI replies, and saved data work.
+- [Frontend README](frontend/FRONTEND_README.md) — how the website interface works.
+  
 ## What you can do
 
 - Choose your own thread ID before you start chatting.
@@ -22,7 +27,4 @@ Chats are grouped in a sidebar, so you can move between them without losing your
 
 This is a learning-level project. It is meant to show how a complete chat website works from the first click to a saved conversation. It is not a production service with accounts, payments, or advanced deployment features.
 
-## Documentation
 
-- [Backend README](backend/BACKEND_README.md) — how the server, AI replies, and saved data work.
-- [Frontend README](frontend/FRONTEND_README.md) — how the website interface works.
